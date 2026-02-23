@@ -1,0 +1,345 @@
+import { EdgelessCRUDIdentifier } from '@blocksuite/affine-block-surface';
+import { packColor, } from '@blocksuite/affine-components/color-picker';
+import { createTextActions, normalizeTextBound, } from '@blocksuite/affine-gfx-text';
+import { ConnectorElementModel, ConnectorMode, DEFAULT_FRONT_ENDPOINT_STYLE, DEFAULT_REAR_ENDPOINT_STYLE, DefaultTheme, LineWidth, PointStyle, resolveColor, StrokeStyle, } from '@blocksuite/affine-model';
+import { ToolbarModuleExtension, } from '@blocksuite/affine-shared/services';
+import { getMostCommonResolvedValue, getMostCommonValue, } from '@blocksuite/affine-shared/utils';
+import { getRootBlock, LINE_STYLE_LIST, renderMenu, } from '@blocksuite/affine-widget-edgeless-toolbar';
+import { Bound } from '@blocksuite/global/gfx';
+import { AddTextIcon, ConnectorCIcon, ConnectorEIcon, ConnectorLIcon, EndPointArrowIcon, EndPointCircleIcon, EndPointDiamondIcon, EndPointTriangleIcon, FlipDirectionIcon, SquareIcon, StartPointArrowIcon, StartPointCircleIcon, StartPointDiamondIcon, StartPointIcon, StartPointTriangleIcon, } from '@blocksuite/icons/lit';
+import { BlockFlavourIdentifier } from '@blocksuite/std';
+import { html } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
+import { isConnectorWithLabel } from '../connector-manager';
+import { mountConnectorLabelEditor } from '../text';
+const FRONT_ENDPOINT_STYLE_LIST = [
+    {
+        value: PointStyle.None,
+        icon: StartPointIcon(),
+    },
+    {
+        value: PointStyle.Arrow,
+        icon: StartPointArrowIcon(),
+    },
+    {
+        value: PointStyle.Triangle,
+        icon: StartPointTriangleIcon(),
+    },
+    {
+        value: PointStyle.Circle,
+        icon: StartPointCircleIcon(),
+    },
+    {
+        value: PointStyle.Diamond,
+        icon: StartPointDiamondIcon(),
+    },
+    {
+        value: PointStyle.Square,
+        icon: SquareIcon(),
+    },
+];
+const REAR_ENDPOINT_STYLE_LIST = [
+    {
+        value: PointStyle.Diamond,
+        icon: EndPointDiamondIcon(),
+    },
+    {
+        value: PointStyle.Circle,
+        icon: EndPointCircleIcon(),
+    },
+    {
+        value: PointStyle.Triangle,
+        icon: EndPointTriangleIcon(),
+    },
+    {
+        value: PointStyle.Arrow,
+        icon: EndPointArrowIcon(),
+    },
+    {
+        value: PointStyle.Square,
+        icon: SquareIcon(),
+    },
+    {
+        value: PointStyle.None,
+        icon: StartPointIcon(),
+    },
+];
+const CONNECTOR_MODE_LIST = [
+    {
+        key: 'Кривая',
+        value: ConnectorMode.Curve,
+        icon: ConnectorCIcon(),
+    },
+    {
+        key: 'Косая',
+        value: ConnectorMode.Orthogonal,
+        icon: ConnectorEIcon(),
+    },
+    {
+        key: 'Прямая',
+        value: ConnectorMode.Straight,
+        icon: ConnectorLIcon(),
+    },
+];
+export const connectorToolbarConfig = {
+    actions: [
+        {
+            id: 'a.stroke-color',
+            content(ctx) {
+                const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                if (!models.length)
+                    return null;
+                const enableCustomColor = ctx.features.getFlag('enable_color_picker');
+                const theme = ctx.theme.edgeless$.value;
+                const field = 'stroke';
+                const firstModel = models[0];
+                const strokeWidth = getMostCommonValue(models, 'strokeWidth') ?? LineWidth.Four;
+                const strokeStyle = getMostCommonValue(models, 'strokeStyle') ?? StrokeStyle.Solid;
+                const stroke = getMostCommonResolvedValue(models, field, stroke => resolveColor(stroke, theme)) ?? resolveColor(DefaultTheme.connectorColor, theme);
+                const onPickColor = (e) => {
+                    switch (e.type) {
+                        case 'pick':
+                            {
+                                const color = e.detail.value;
+                                const props = packColor(field, color);
+                                const crud = ctx.std.get(EdgelessCRUDIdentifier);
+                                models.forEach(model => {
+                                    crud.updateElement(model.id, props);
+                                });
+                            }
+                            break;
+                        case 'start':
+                            ctx.store.captureSync();
+                            models.forEach(model => {
+                                model.stash(field);
+                            });
+                            break;
+                        case 'end':
+                            ctx.store.transact(() => {
+                                models.forEach(model => {
+                                    model.pop(field);
+                                });
+                            });
+                            break;
+                    }
+                };
+                const onPickStrokeStyle = (e) => {
+                    e.stopPropagation();
+                    const { type, value } = e.detail;
+                    if (type === 'size') {
+                        updateModelsWith(ctx, models, 'strokeWidth', value);
+                        return;
+                    }
+                    updateModelsWith(ctx, models, 'strokeStyle', value);
+                };
+                return html `
+          <edgeless-color-picker-button
+            class="stroke-color"
+            .label="${'Стиль линии'}"
+            .pick=${onPickColor}
+            .color=${stroke}
+            .theme=${theme}
+            .hollowCircle=${true}
+            .originalColor=${firstModel.stroke}
+            .enableCustomColor=${enableCustomColor}
+          >
+            <edgeless-line-styles-panel
+              slot="other"
+              style=${styleMap({
+                    display: 'flex',
+                    alignSelf: 'stretch',
+                    gap: '8px',
+                })}
+              .horizontal=${true}
+              @select=${onPickStrokeStyle}
+              .lineSize=${strokeWidth}
+              .lineStyle=${strokeStyle}
+            ></edgeless-line-styles-panel>
+            <editor-toolbar-separator
+              slot="separator"
+              data-orientation="horizontal"
+            ></editor-toolbar-separator>
+          </edgeless-color-picker-button>
+        `;
+            },
+        },
+        {
+            id: 'b.style',
+            when: ctx => ctx.features.getFlag('enable_edgeless_scribbled_style'),
+            content(ctx) {
+                const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                if (!models.length)
+                    return null;
+                const field = 'rough';
+                const rough = getMostCommonValue(models, field) ?? false;
+                const onPick = (value) => {
+                    updateModelsWith(ctx, models, field, value);
+                };
+                return renderMenu({
+                    label: 'Стиль',
+                    items: LINE_STYLE_LIST,
+                    currentValue: rough,
+                    onPick,
+                });
+            },
+        },
+        {
+            id: 'c.endpoint-style',
+            actions: [
+                {
+                    id: 'a.start-point-style',
+                    content(ctx) {
+                        const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                        if (!models.length)
+                            return null;
+                        const field = 'frontEndpointStyle';
+                        const pointStyle = getMostCommonValue(models, field) ?? DEFAULT_FRONT_ENDPOINT_STYLE;
+                        const onPick = (value) => {
+                            updateModelsWith(ctx, models, field, value);
+                        };
+                        return renderMenu({
+                            label: 'Тип начала',
+                            items: FRONT_ENDPOINT_STYLE_LIST,
+                            currentValue: pointStyle,
+                            onPick,
+                        });
+                    },
+                },
+                {
+                    id: 'b.flip-direction',
+                    icon: FlipDirectionIcon(),
+                    tooltip: 'Перевернуть направление',
+                    run(ctx) {
+                        const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                        if (!models.length)
+                            return;
+                        const frontEndpointStyle = getMostCommonValue(models, 'frontEndpointStyle') ??
+                            DEFAULT_FRONT_ENDPOINT_STYLE;
+                        const rearEndpointStyle = getMostCommonValue(models, 'rearEndpointStyle') ??
+                            DEFAULT_REAR_ENDPOINT_STYLE;
+                        if (frontEndpointStyle === rearEndpointStyle)
+                            return;
+                        for (const model of models) {
+                            ctx.std.get(EdgelessCRUDIdentifier).updateElement(model.id, {
+                                frontEndpointStyle: rearEndpointStyle,
+                                rearEndpointStyle: frontEndpointStyle,
+                            });
+                        }
+                    },
+                },
+                {
+                    id: 'c.end-point-style',
+                    content(ctx) {
+                        const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                        if (!models.length)
+                            return null;
+                        const field = 'rearEndpointStyle';
+                        const pointStyle = getMostCommonValue(models, field) ?? DEFAULT_REAR_ENDPOINT_STYLE;
+                        const onPick = (value) => {
+                            updateModelsWith(ctx, models, field, value);
+                        };
+                        return renderMenu({
+                            label: 'Тип конца',
+                            items: REAR_ENDPOINT_STYLE_LIST,
+                            currentValue: pointStyle,
+                            onPick,
+                        });
+                    },
+                },
+                {
+                    id: 'd.connector-shape',
+                    content(ctx) {
+                        const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                        if (!models.length)
+                            return null;
+                        const field = 'mode';
+                        const mode = getMostCommonValue(models, field) ?? ConnectorMode.Orthogonal;
+                        const onPick = (value) => {
+                            updateModelsWith(ctx, models, field, value);
+                        };
+                        return renderMenu({
+                            label: 'Форма',
+                            tooltip: 'Форма соединителя',
+                            items: CONNECTOR_MODE_LIST,
+                            currentValue: mode,
+                            onPick,
+                        });
+                    },
+                },
+            ],
+        },
+        {
+            id: 'g.text',
+            tooltip: 'Добавить текст',
+            icon: AddTextIcon(),
+            when(ctx) {
+                const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                return models.length === 1 && !models[0].text;
+            },
+            run(ctx) {
+                const model = ctx.getCurrentModelByType(ConnectorElementModel);
+                if (!model)
+                    return;
+                const rootModel = ctx.store.root;
+                if (!rootModel)
+                    return;
+                const rootBlock = getRootBlock(ctx);
+                if (!rootBlock)
+                    return;
+                mountConnectorLabelEditor(model, rootBlock);
+            },
+        },
+        // id: `g.text`
+        ...createTextActions(ConnectorElementModel, 'connector', (ctx, model, props) => {
+            if (!isConnectorWithLabel(model))
+                return;
+            const labelStyle = { ...model.labelStyle, ...props };
+            // No need to adjust element bounds
+            if (props['textAlign']) {
+                ctx.std
+                    .get(EdgelessCRUDIdentifier)
+                    .updateElement(model.id, { labelStyle });
+                return;
+            }
+            const { fontFamily, fontStyle, fontSize, fontWeight } = labelStyle;
+            const { text, labelXYWH, labelConstraints: { hasMaxWidth, maxWidth }, } = model;
+            const prevBounds = Bound.fromXYWH(labelXYWH || [0, 0, 16, 16]);
+            const center = prevBounds.center;
+            const bounds = normalizeTextBound({
+                yText: text,
+                fontFamily,
+                fontStyle,
+                fontSize,
+                fontWeight,
+                hasMaxWidth,
+                maxWidth,
+            }, prevBounds);
+            bounds.center = center;
+            ctx.std.get(EdgelessCRUDIdentifier).updateElement(model.id, {
+                labelStyle,
+                labelXYWH: bounds.toXYWH(),
+            });
+        }, model => model.labelStyle, (model, type, _) => model[type]('labelStyle')).map(action => ({
+            ...action,
+            id: `g.text-${action.id}`,
+            when(ctx) {
+                const models = ctx.getSurfaceModelsByType(ConnectorElementModel);
+                return models.length > 0 && models.every(model => model.hasLabel());
+            },
+        })),
+    ],
+    when: ctx => ctx.getSurfaceModelsByType(ConnectorElementModel).length > 0,
+};
+function updateModelsWith(ctx, models, field, value) {
+    ctx.store.captureSync();
+    for (const model of models) {
+        ctx.std
+            .get(EdgelessCRUDIdentifier)
+            .updateElement(model.id, { [field]: value });
+    }
+}
+export const connectorToolbarExtension = ToolbarModuleExtension({
+    id: BlockFlavourIdentifier('affine:surface:connector'),
+    config: connectorToolbarConfig,
+});
+//# sourceMappingURL=config.js.map

@@ -1,0 +1,15 @@
+import { toGfxBlockComponent } from '@blocksuite/std';
+import { css } from 'lit';
+import { ImagePlaceholderBlockComponent } from './page.js';
+export class ImageEdgelessPlaceholderBlockComponent extends toGfxBlockComponent(ImagePlaceholderBlockComponent) {
+    static { this.styles = css `
+    affine-edgeless-placeholder-preview-image
+      .affine-placeholder-preview-container {
+      border: 1px solid var(--affine-background-tertiary-color);
+    }
+  `; }
+    renderGfxBlock() {
+        return super.renderGfxBlock();
+    }
+}
+//# sourceMappingURL=edgeless.js.map

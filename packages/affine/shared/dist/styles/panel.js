@@ -1,0 +1,25 @@
+import { css, unsafeCSS } from 'lit';
+import { unsafeCSSVarV2 } from '../theme/css-variables';
+import { fontSMStyle } from './font';
+export const panelBaseColorsStyle = (container) => css `
+  ${unsafeCSS(container)} {
+    color: var(--affine-icon-color);
+    /* box-shadow: var(--affine-overlay-shadow); */
+    box-shadow: var(--affine-shadow-1);
+    background: ${unsafeCSSVarV2('layer/background/overlayPanel')};
+  }
+`;
+export const panelBaseStyle = (container) => css `
+  ${unsafeCSS(container)} {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    padding: 0 6px;
+    border-radius: 16px;
+    border: 0.5px solid ${unsafeCSSVarV2('layer/insideBorder/border')};
+  }
+  ${panelBaseColorsStyle(container)}
+  ${fontSMStyle(container)}
+`;
+//# sourceMappingURL=panel.js.map

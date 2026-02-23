@@ -1,0 +1,23 @@
+import { dynamicSchema, InlineSpecExtension } from '@blocksuite/std/inline';
+import { html, nothing } from 'lit-html';
+import { when } from 'lit-html/directives/when.js';
+import { z } from 'zod';
+import { extractCommentIdFromDelta } from './utils';
+function isInlineCommendId(key) {
+    return key.startsWith('comment-');
+}
+export const CommentInlineSpecExtension = InlineSpecExtension({
+    name: 'comment',
+    schema: dynamicSchema(isInlineCommendId, z.boolean().optional().nullable().catch(undefined)),
+    match: delta => {
+        if (!delta.attributes)
+            return false;
+        const comments = Object.entries(delta.attributes).filter(([key, value]) => isInlineCommendId(key) && value === true);
+        return comments.length > 0;
+    },
+    renderer: ({ delta, children }) => html `<inline-comment .commentIds=${extractCommentIdFromDelta(delta)}
+        >${when(children, () => html `${children}`, () => nothing)}</inline-comment
+      >`,
+    wrapper: true,
+});
+//# sourceMappingURL=inline-spec.js.map
