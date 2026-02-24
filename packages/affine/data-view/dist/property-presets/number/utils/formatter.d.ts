@@ -1,7 +1,0 @@
-import zod from 'zod';
-export declare const NumberFormatSchema: zod.ZodEnum<["number", "numberWithCommas", "percent", "currencyYen", "currencyINR", "currencyCNY", "currencyUSD", "currencyEUR", "currencyGBP"]>;
-export type NumberFormat = zod.infer<typeof NumberFormatSchema>;
-export declare function formatNumber(value: number, format: NumberFormat, decimals?: number): string;
-export declare function getLocaleDecimalSeparator(locale?: string): string;
-export declare function parseNumber(value: string, decimalSeparator?: string): number;
-//# sourceMappingURL=formatter.d.ts.map

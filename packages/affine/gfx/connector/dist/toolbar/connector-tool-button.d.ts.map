@@ -1,1 +1,0 @@
-{"version":3,"file":"connector-tool-button.d.ts","sourceRoot":"","sources":["../../src/toolbar/connector-tool-button.ts"],"names":[],"mappings":"AASA,OAAO,EAAa,UAAU,EAAE,MAAM,KAAK,CAAC;AAG5C,OAAO,EAAE,aAAa,EAAE,MAAM,mBAAmB,CAAC;;AAgBlD,qBAAa,2BAA4B,SAAQ,gCAEhD;IACC,OAAgB,MAAM,0BAkCpB;IAEF,OAAO,CAAC,QAAQ,CAAC,MAAM,CAGpB;IAEM,IAAI,uBAAiB;IAE9B,OAAO,CAAC,WAAW;IAaV,MAAM;CA+BhB"}
