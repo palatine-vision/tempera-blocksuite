@@ -125,18 +125,18 @@ export class ResourceStatus extends WithDisposable(LitElement) {
     const { message, needUpload } = this;
     const { type, label } = needUpload
       ? {
-          type: 'Upload',
-          label: 'Retry',
+          type: 'Загрузить',
+          label: 'Повторить',
         }
       : {
-          type: 'Download',
-          label: 'Reload',
+          type: 'Скачать',
+          label: 'Перезагрузить',
         };
 
     return html`
       <button class="status">${InformationIcon()}</button>
       <div class="popper">
-        <div class="header">${type} failed</div>
+        <div class="header">${type} не удалось</div>
         <div class="content">${message}</div>
         <div class="footer">
           <button class="action">${label}</button>

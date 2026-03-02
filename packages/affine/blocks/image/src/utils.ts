@@ -66,18 +66,18 @@ export async function downloadImageBlob(
   const { host, blobUrl, resourceController } = block;
 
   if (!blobUrl) {
-    toast(host, 'Failed to download image!');
+    toast(host, 'Не удалось скачать изображение!');
     return;
   }
 
   if (resourceController.state$.peek().downloading) {
-    toast(host, 'Download in progress...');
+    toast(host, 'Скачивание изображения...');
     return;
   }
 
   resourceController.updateState({ downloading: true });
 
-  toast(host, 'Downloading image...');
+  toast(host, 'Скачивание изображения...');
 
   const tmpLink = document.createElement('a');
   const event = new MouseEvent('click');
